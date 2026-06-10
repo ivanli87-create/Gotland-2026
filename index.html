@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Midsommarvecka på Gotland</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Georgia', serif;
+    background: #f7f3eb;
+    color: #2c2416;
+    padding: 24px 16px 48px;
+    max-width: 860px;
+    margin: 0 auto;
+  }
+  h1 { font-size: 1.7rem; font-weight: normal; letter-spacing: 0.03em; margin-bottom: 4px; }
+  .subtitle {
+    font-family: Arial, sans-serif; font-size: 0.78rem; color: #7a6a50;
+    letter-spacing: 0.12em; text-transform: uppercase; margin-bottom: 28px;
+  }
+  .tabs { display: flex; gap: 6px; margin-bottom: 24px; flex-wrap: wrap; }
+  .tab {
+    font-family: Arial, sans-serif; font-size: 0.78rem; letter-spacing: 0.08em;
+    text-transform: uppercase; padding: 7px 16px; border: 1.5px solid #c8b89a;
+    background: transparent; color: #7a6a50; cursor: pointer; border-radius: 2px; transition: all 0.15s;
+  }
+  .tab:hover { background: #ede6d8; }
+  .tab.active { background: #4a7c59; border-color: #4a7c59; color: #fff; }
+  .panel { display: none; }
+  .panel.active { display: block; }
+
+  .day-card { background: #fff; border: 1px solid #ddd3c0; border-radius: 4px; margin-bottom: 14px; overflow: hidden; }
+  .day-header { background: #4a7c59; color: #fff; padding: 10px 16px; display: flex; align-items: baseline; gap: 12px; }
+  .day-header.brown { background: #7a6a50; }
+  .day-name { font-size: 1rem; font-weight: bold; font-family: Arial, sans-serif; }
+  .day-date { font-family: Arial, sans-serif; font-size: 0.75rem; opacity: 0.8; letter-spacing: 0.06em; text-transform: uppercase; }
+  .meal-row {
+    padding: 12px 16px; border-bottom: 1px solid #f0ebe0;
+    display: grid; grid-template-columns: 80px 1fr; gap: 12px; align-items: start;
+  }
+  .meal-row:last-child { border-bottom: none; }
+  .meal-type { font-family: Arial, sans-serif; font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.1em; color: #9a8a72; padding-top: 2px; }
+  .meal-title { font-size: 0.97rem; color: #2c2416; margin-bottom: 3px; }
+  .meal-desc { font-family: Arial, sans-serif; font-size: 0.78rem; color: #6a5c48; line-height: 1.45; }
+  .tags { display: flex; gap: 5px; margin-top: 5px; flex-wrap: wrap; }
+  .tag { font-family: Arial, sans-serif; font-size: 0.65rem; padding: 2px 7px; border-radius: 10px; letter-spacing: 0.05em; }
+  .tag-veg { background: #d4edda; color: #2d6a3f; }
+  .tag-fish { background: #cce5ff; color: #1a5276; }
+  .tag-meat { background: #fde8c8; color: #7d4e10; }
+  .tag-all { background: #e8e0f5; color: #4a3570; }
+  .planned-badge {
+    display: inline-block; font-family: Arial, sans-serif; font-size: 0.68rem;
+    background: #fffbe6; border: 1px solid #f0d060; color: #7a6020;
+    padding: 2px 8px; border-radius: 10px; margin-top: 4px;
+  }
+
+  /* SHOPPING */
+  .shop-note {
+    background: #fffbe6; border: 1px solid #f0d060; border-radius: 4px;
+    padding: 10px 14px; font-family: Arial, sans-serif; font-size: 0.78rem;
+    color: #6a5020; margin-bottom: 20px; line-height: 1.5;
+  }
+  .shop-section { background: #fff; border: 1px solid #ddd3c0; border-radius: 4px; margin-bottom: 14px; overflow: hidden; }
+  .shop-section-header {
+    background: #f0ebe0; padding: 8px 16px; font-family: Arial, sans-serif;
+    font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.1em; color: #7a6a50;
+    display: flex; align-items: center; gap: 8px; cursor: pointer; user-select: none;
+  }
+  .shop-section-header:hover { background: #e8e0d0; }
+  .shop-icon { font-size: 1rem; }
+  .collapse-arrow { margin-left: auto; font-size: 0.75rem; transition: transform 0.2s; }
+  .shop-section.collapsed .shop-items { display: none; }
+  .shop-section.collapsed .collapse-arrow { transform: rotate(-90deg); }
+  .shop-items { padding: 10px 16px 14px; columns: 2; gap: 16px; }
+  @media (max-width: 500px) { .shop-items { columns: 1; } }
+  .shop-item {
+    display: flex; align-items: flex-start; gap: 8px; margin-bottom: 7px;
+    break-inside: avoid; font-family: Arial, sans-serif; font-size: 0.83rem;
+    color: #2c2416; cursor: pointer;
+  }
+  .shop-item.checked { opacity: 0.4; text-decoration: line-through; }
+  .checkbox {
+    width: 15px; height: 15px; border: 1.5px solid #c8b89a; border-radius: 2px;
+    flex-shrink: 0; margin-top: 2px; display: flex; align-items: center; justify-content: center;
+    font-size: 0.65rem; color: #4a7c59; transition: all 0.1s;
+  }
+  .shop-item.checked .checkbox { background: #4a7c59; border-color: #4a7c59; color: #fff; }
+  .shop-amount { color: #9a8a72; font-size: 0.75rem; white-space: nowrap; }
+  .veg-marker { color: #2d6a3f; font-size: 0.7rem; }
+
+  @media print {
+    .tabs, .tab { display: none; }
+    .panel { display: block !important; }
+    .shop-section.collapsed .shop-items { display: block; }
+  }
+</style>
+</head>
+<body>
+
+<h1>🌿 Midsommarvecka på Gotland</h1>
+<div class="subtitle">17–22 juni &nbsp;·&nbsp; 7 vuxna + Elliot & Meja &nbsp;·&nbsp; 2 vegetarianer</div>
+
+<div class="tabs">
+  <button class="tab active" onclick="showPanel('plan', this)">📅 Måltidsplan</button>
+  <button class="tab" onclick="showPanel('shop', this)">🛒 Inköpslista</button>
+</div>
+
+<!-- MÅLTIDSPLAN -->
+<div id="panel-plan" class="panel active">
+
+  <div class="day-card">
+    <div class="day-header">
+      <span class="day-name">Onsdag 17/6</span>
+      <span class="day-date">Ankomst</span>
+    </div>
+    <div class="meal-row">
+      <div class="meal-type">Middag</div>
+      <div class="meal-content">
+        <div class="meal-title">Fisksoppa med aioli & bröd</div>
+        <div class="meal-desc">Torsk, lax och räkor i tomat-saffransbas. Enkel att laga snabbt efter ankomst. Ta upp fisken separat för Elliot. Vegetarianer: röd linssoppa parallellt.</div>
+        <div class="tags">
+          <span class="tag tag-fish">Fisk</span>
+          <span class="tag tag-veg">🌿 + Linssoppa</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="day-card">
+    <div class="day-header">
+      <span class="day-name">Torsdag 18/6</span>
+    </div>
+    <div class="meal-row">
+      <div class="meal-type">Lunch</div>
+      <div class="meal-content">
+        <div class="meal-title">Plocklunch / smörgåsbord</div>
+        <div class="meal-desc">Gotlandsost, charkuterier, inlagd sill, knäckebröd, tomater, gurka, hummus. Ingen tillagning.</div>
+        <div class="tags"><span class="tag tag-all">Alla</span></div>
+      </div>
+    </div>
+    <div class="meal-row">
+      <div class="meal-type">Middag</div>
+      <div class="meal-content">
+        <div class="meal-title">Gotländskt lamm på grill med tzatziki & rostade rotfrukter</div>
+        <div class="meal-desc">Lammracks marinerade i vitlök, rosmarin, olivolja. Vegetarianer: grillad halloumi + zucchini, aubergine, paprika med samma marinad. Rotfrukter i ugnen passar alla.</div>
+        <div class="tags">
+          <span class="tag tag-meat">Lamm</span>
+          <span class="tag tag-veg">🌿 + Halloumi & grönsaker</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="day-card">
+    <div class="day-header brown">
+      <span class="day-name">Fredag 19/6</span>
+      <span class="day-date">Midsommarafton ⭐</span>
+    </div>
+    <div class="meal-row">
+      <div class="meal-type">Lunch & Middag</div>
+      <div class="meal-content">
+        <div class="meal-title">Midsommarmat</div>
+        <div class="meal-desc">Gravlax, sill, färskpotatis, gräddfil, rädisor, jordgubbar med grädde.</div>
+        <div class="tags"><span class="tag tag-all">Alla</span></div>
+        <div class="planned-badge">⭐ Redan planerad</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="day-card">
+    <div class="day-header">
+      <span class="day-name">Lördag 20/6</span>
+    </div>
+    <div class="meal-row">
+      <div class="meal-type">Lunch</div>
+      <div class="meal-content">
+        <div class="meal-title">Gotländsk pyttipanna</div>
+        <div class="meal-desc">Överblivet lamm + potatis stekt med lök, stekt ägg och rödbetor. Vegetarianer: halloumi- eller äggversion.</div>
+        <div class="tags">
+          <span class="tag tag-meat">Lamm-version</span>
+          <span class="tag tag-veg">🌿 + Veg-version</span>
+        </div>
+      </div>
+    </div>
+    <div class="meal-row">
+      <div class="meal-type">Middag</div>
+      <div class="meal-content">
+        <div class="meal-title">Paella</div>
+        <div class="meal-desc">Räkor, musslor, chorizo. Gör en liten separat vegetarisk panna med saffran, paprika, kronärtskocka och gröna bönor. OBS: kolla om vegetarianerna äter skaldjur.</div>
+        <div class="tags">
+          <span class="tag tag-fish">Skaldjur</span>
+          <span class="tag tag-meat">Chorizo</span>
+          <span class="tag tag-veg">🌿 + Veg-paella</span>
+        </div>
+        <div class="planned-badge">⭐ Redan planerad</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="day-card">
+    <div class="day-header">
+      <span class="day-name">Söndag 21/6</span>
+    </div>
+    <div class="meal-row">
+      <div class="meal-type">Lunch</div>
+      <div class="meal-content">
+        <div class="meal-title">Tacos – bygg-din-egen</div>
+        <div class="meal-desc">Kryddig köttfärs eller kyckling + svarta bönor, avokado, salsa, ost, gräddfil. Vegetarianer kör bönversionen. Barnanpassat – Elliot kan plocka fritt.</div>
+        <div class="tags">
+          <span class="tag tag-meat">Kött-variant</span>
+          <span class="tag tag-veg">🌿 + Bön-variant</span>
+        </div>
+      </div>
+    </div>
+    <div class="meal-row">
+      <div class="meal-type">Middag</div>
+      <div class="meal-content">
+        <div class="meal-title">Pasta med kräftstjärtar & créme fraîche</div>
+        <div class="meal-desc">Vitlök, tomat, cognac, créme fraîche, dill. Vegetarianer: pasta med tryffelolja, parmesan och portobello. Meja: pasta med smör.</div>
+        <div class="tags">
+          <span class="tag tag-fish">Kräftor</span>
+          <span class="tag tag-veg">🌿 + Tryffel-pasta</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- INKÖPSLISTA -->
+<div id="panel-shop" class="panel">
+
+  <div class="shop-note">
+    💡 <strong>Tips:</strong> Köp lamm och Gotlandsost lokalt på Gotland. Ha kylväska i bilen för ankomstdagen. Midsommarmat (sill, gravlax, potatis, jordgubbar) är <em>inte</em> inkluderad nedan – den är redan planerad. 🌿 = extra viktigt för vegetarianerna.
+  </div>
+
+  <div class="shop-section" id="sec-kott">
+    <div class="shop-section-header" onclick="toggleSection('kott')">
+      <span class="shop-icon">🥩</span> Kött & fågel <span class="collapse-arrow">▾</span>
+    </div>
+    <div class="shop-items">
+      <div class="shop-item" onclick="toggleItem(this)"><div class="checkbox"></div><span>Lammracks / lammkotletter <span class="shop-amount">~1,5 kg</span></span></div>
+      <div class="shop-item" onclick="toggleItem(this)"><div class="checkbox"></div><span>Chorizo (paella) <span class="shop-amount">200 g</span></span></div>
+      <div class="shop-item" onclick="toggleItem(this)"><div class="checkbox"></div><span>Köttfärs eller kycklingfilé (tacos) <span class="shop-amount">700 g</span></span></div>
+    </div>
+  </div>
+
+  <div class="shop-section" id="sec-fisk">
+    <div class="shop-section-header" onclick="toggleSection('fisk')">
+      <span class="shop-icon">🐟</span> Fisk & skaldjur <span class="collapse-arrow">▾</span>
+    </div>
+    <div class="shop-items">
+      <div class="shop-item" onclick="toggleItem(this)"><div class="checkbox"></div><span>Torskfilé (soppa) <span class="shop-amount">400 g</span></span></div>
+      <div class="shop-item" onclick="toggleItem(this)"><div class="checkbox"></div><span>Laxfilé (soppa) <span class="shop-amount">300 g</span></span></div>
+      <div class="shop-item" onclick="toggleItem(this)"><div class="checkbox"></div><span>Räkor med skal (soppa) <span class="shop-amount">400 g</span></span></div>
+      <div class="shop-item" onclick="toggleItem(this)"><div class="checkbox"></div><span>Räkor + musslor (paella) <span class="shop-amount">700 g</span></span></div>
+      <div class="shop-item" onclick="toggleItem(this)"><div class="checkbox"></div><span>Kräftstjärtar i lag (pasta) <span class="shop-amount">2 burkar</span></span></div>
+    </div>
+  </div>
+
+  <div class="shop-section" id="sec-mejeri">
+    <div class="shop-section-header" onclick="toggleSection('mejeri')">
+      <span class="shop-icon">🧀</span> Mejeri & ägg <span class="collapse-arrow">▾</span>
+    </div>
+    <div class="shop-items">
+      <div class="shop-item" onclick="toggleItem(this)"><div class="checkbox"></div><span><span class="veg-marker">🌿</span> Halloumi <span class="shop-amount">2–3 paket</span></span></div>
+      <div class="shop-item" onclick="toggleItem(this)"><div class="checkbox"></div><span>Gotlandsost (plocklunch) <span class="shop-amount">300 g</span></span></div>
+      <div class="shop-item" onclick="toggleItem(this)"><div class="checkbox"></div><span>Créme fraîche <span class="shop-amount">2 dl</span></span></div>
+      <div class="shop-item" onclick="toggleItem(this)"><div class="checkbox"></div><span><span class="veg-marker">🌿</span> Parmesan <span class="shop-amount">100 g</span></span></div>
+      <div class="shop-item" onclick="toggleItem(this)"><div class="checkbox"></div><span>Tzatziki (färdig) <span class="shop-amount">2 burkar</span></span></div>
+      <div class="shop-item" onclick="toggleItem(this)"><div class="checkbox"></div><span>Gräddfil (tacos) <span class="shop-amount">2 dl</span></span></div>
+      <div class="shop-item" onclick="toggleItem(this)"><div class="checkbox"></div><span>Ägg <span class="shop-amount">12 st</span></span></div>
+      <div class="shop-item" onclick="toggleItem(this)"><div class="checkbox"></div><span>Smör <span class="shop-amount">200 g</span></span></div>
+      <div class="shop-item" onclick="toggleItem(this)"><div class="checkbox"></div><span>Riven ost / cheddar (tacos) <span class="shop-amount">200 g</span></span></div>
+    </div>
+  </div>
+
+  <div class="shop-section" id="sec-torrvaror">
+    <div class="shop-section-header" onclick="toggleSection('torrvaror')">
+      <span class="shop-icon">🍝</span> Pasta, ris & torrvaror <span class="collapse-arrow">▾</span>
+    </div>
+    <div class="shop-items">
+      <div class="shop-item" onclick="toggleItem(this)"><div class="checkbox"></div><span>Pasta (tagliatelle) <span class="shop-amount">700 g</span></span></div>
+      <div class="shop-item" onclick="toggleItem(this)"><div class="checkbox"></div><span>Paella-ris (bomba/calasparra) <span class="shop-amount">500 g</span></span></div>
+      <div class="shop-item" onclick="toggleItem(this)"><div class="checkbox"></div><span><span class="veg-marker">🌿</span> Röda linser (soppa) <span class="shop-amount">300 g</span></span></div>
+      <div class="shop-item" onclick="toggleItem(this)"><div class="checkbox"></div><span><span class="veg-marker">🌿</span> Svarta bönor, burk (tacos) <span class="shop-amount">2 burkar</span></span></div>
+      <div class="shop-item" onclick="toggleItem(this)"><div class="checkbox"></div><span>Krossade tomater <span class="shop-amount">2 förp.</span></span></div>
+      <div class="shop-item" onclick="toggleItem(this)"><div class="checkbox"></div><span>Tomatpuré <span class="shop-amount">1 tub</span></span></div>
+      <div class="shop-item" onclick="toggleItem(this)"><div class="checkbox"></div><span>Tortillabröd <span class="shop-amount">2 förp.</span></span></div>
+      <div class="shop-item" onclick="toggleItem(this)"><div class="checkbox"></div><span>Knäckebröd <span class="shop-amount">2 förp.</span></span></div>
+      <div class="shop-item" onclick="toggleItem(this)"><div class="checkbox"></div><span>Ciabatta / bröd <span class="shop-amount">2 st</span></span></div>
+    </div>
+  </div>
+
+  <div class="shop-section" id="sec-gront">
+    <div class="shop-section-header" onclick="toggleSection('gront')">
+      <span class="shop-icon">🥦</span> Grönsaker & frukt <span class="collapse-arrow">▾</span>
+    </div>
+    <div class="shop-items">
+      <div class="shop-item" onclick="toggleItem(this)"><div class="checkbox"></div><span>Vitlök <span class="shop-amount">2 huvuden</span></span></div>
+      <div class="shop-item" onclick="toggleItem(this)"><div class="checkbox"></div><span>Gul lök <span class="shop-amount">4 st</span></span></div>
+      <div class="shop-item" onclick="toggleItem(this)"><div class="checkbox"></div><span>Röd lök <span class="shop-amount">2 st</span></span></div>
+      <div class="shop-item" onclick="toggleItem(this)"><div class="checkbox"></div><span>Paprika (olika färger) <span class="shop-amount">6 st</span></span></div>
+      <div class="shop-item" onclick="toggleItem(this)"><div class="checkbox"></div><span><span class="veg-marker">🌿</span> Zucchini <span class="shop-amount">2 st</span></span></div>
+      <div class="shop-item" onclick="toggleItem(this)"><div class="checkbox"></div><span><span class="veg-marker">🌿</span> Aubergine <span class="shop-amount">1 st</span></span></div>
+      <div class="shop-item" onclick="toggleItem(this)"><div class="checkbox"></div><span><span class="veg-marker">🌿</span> Portobellosvamp (pasta veg) <span class="shop-amount">300 g</span></span></div>
+      <div class="shop-item" onclick="toggleItem(this)"><div class="checkbox"></div><span>Rotfrukter (palsternacka, morot, rödbeta) <span class="shop-amount">1,5 kg</span></span></div>
+      <div class="shop-item" onclick="toggleItem(this)"><div class="checkbox"></div><span>Potatis (pytt) <span class="shop-amount">1 kg</span></span></div>
+      <div class="shop-item" onclick="toggleItem(this)"><div class="checkbox"></div><span>Tomater <span class="shop-amount">500 g</span></span></div>
+      <div class="shop-item" onclick="toggleItem(this)"><div class="checkbox"></div><span>Avokado (tacos) <span class="shop-amount">4 st</span></span></div>
+      <div class="shop-item" onclick="toggleItem(this)"><div class="checkbox"></div><span>Gurka <span class="shop-amount">1 st</span></span></div>
+      <div class="shop-item" onclick="toggleItem(this)"><div class="checkbox"></div><span>Rädisor (plocklunch) <span class="shop-amount">1 knippe</span></span></div>
+      <div class="shop-item" onclick="toggleItem(this)"><div class="checkbox"></div><span><span class="veg-marker">🌿</span> Kronärtskockahjärtan, burk (paella) <span class="shop-amount">1 burk</span></span></div>
+      <div class="shop-item" onclick="toggleItem(this)"><div class="checkbox"></div><span>Gröna bönor, frysta (paella) <span class="shop-amount">200 g</span></span></div>
+      <div class="shop-item" onclick="toggleItem(this)"><div class="checkbox"></div><span>Citron <span class="shop-amount">4 st</span></span></div>
+      <div class="shop-item" onclick="toggleItem(this)"><div class="checkbox"></div><span>Majs, burk (tacos) <span class="shop-amount">1 burk</span></span></div>
+    </div>
+  </div>
+
+  <div class="shop-section" id="sec-kryddor">
+    <div class="shop-section-header" onclick="toggleSection('kryddor')">
+      <span class="shop-icon">🫙</span> Kryddor, såser & övrigt <span class="collapse-arrow">▾</span>
+    </div>
+    <div class="shop-items">
+      <div class="shop-item" onclick="toggleItem(this)"><div class="checkbox"></div><span>Saffran <span class="shop-amount">2 påsar</span></span></div>
+      <div class="shop-item" onclick="toggleItem(this)"><div class="checkbox"></div><span>Rosmarin, färsk <span class="shop-amount">1 kruka</span></span></div>
+      <div class="shop-item" onclick="toggleItem(this)"><div class="checkbox"></div><span>Timjan, torr</span></div>
+      <div class="shop-item" onclick="toggleItem(this)"><div class="checkbox"></div><span>Spiskummin + paprikapulver + chili (tacos)</span></div>
+      <div class="shop-item" onclick="toggleItem(this)"><div class="checkbox"></div><span>Taco-krydda <span class="shop-amount">2 påsar</span></span></div>
+      <div class="shop-item" onclick="toggleItem(this)"><div class="checkbox"></div><span>Salsa (tacos) <span class="shop-amount">1–2 burkar</span></span></div>
+      <div class="shop-item" onclick="toggleItem(this)"><div class="checkbox"></div><span><span class="veg-marker">🌿</span> Tryffelolja <span class="shop-amount">1 flaska</span></span></div>
+      <div class="shop-item" onclick="toggleItem(this)"><div class="checkbox"></div><span>Hummus (plocklunch) <span class="shop-amount">1 burk</span></span></div>
+      <div class="shop-item" onclick="toggleItem(this)"><div class="checkbox"></div><span>Inlagd sill (plocklunch) <span class="shop-amount">2 burkar</span></span></div>
+      <div class="shop-item" onclick="toggleItem(this)"><div class="checkbox"></div><span>Rödbetor på burk (pytt) <span class="shop-amount">1 burk</span></span></div>
+      <div class="shop-item" onclick="toggleItem(this)"><div class="checkbox"></div><span>Kokosmjölk (linssoppa) <span class="shop-amount">1 burk</span></span></div>
+      <div class="shop-item" onclick="toggleItem(this)"><div class="checkbox"></div><span>Olivolja, extra virgin <span class="shop-amount">1 flaska</span></span></div>
+      <div class="shop-item" onclick="toggleItem(this)"><div class="checkbox"></div><span>Kycklingbuljong / fiskbuljong <span class="shop-amount">2 tärningar</span></span></div>
+      <div class="shop-item" onclick="toggleItem(this)"><div class="checkbox"></div><span>Cognac eller brandy (pasta) <span class="shop-amount">liten flaska</span></span></div>
+      <div class="shop-item" onclick="toggleItem(this)"><div class="checkbox"></div><span>Charkuterier (plocklunch) <span class="shop-amount">200 g</span></span></div>
+      <div class="shop-item" onclick="toggleItem(this)"><div class="checkbox"></div><span>Majonnäs (aioli-bas) <span class="shop-amount">1 burk</span></span></div>
+      <div class="shop-item" onclick="toggleItem(this)"><div class="checkbox"></div><span>Dill, färsk <span class="shop-amount">1 kruka</span></span></div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+  function showPanel(id, el) {
+    document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    document.getElementById('panel-' + id).classList.add('active');
+    el.classList.add('active');
+  }
+  function toggleItem(el) {
+    el.classList.toggle('checked');
+    el.querySelector('.checkbox').textContent = el.classList.contains('checked') ? '✓' : '';
+  }
+  function toggleSection(id) {
+    document.getElementById('sec-' + id).classList.toggle('collapsed');
+  }
+</script>
+</body>
+</html>
